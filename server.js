@@ -49,7 +49,7 @@ function pickProvider() {
 
 const DEFAULT_MODELS = {
   openai: "gpt-4o-mini",
-  gemini: "gemini-3.8-flash",
+  gemini: "gemini-3.5-flash-lite", // 빠르고 저렴한 모델 (기본 생각 수준이 가장 낮음)
   anthropic: "claude-haiku-5-5",
 };
 
@@ -186,7 +186,10 @@ async function callAI(provider, prompt, signal) {
         },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" },
+          generationConfig: {
+            responseMimeType: "application/json",
+            ...geminiThinking(model),
+          },
         }),
       }
     );
@@ -218,6 +221,14 @@ async function callAI(provider, prompt, signal) {
   if (provider === "mock") return mockAI(prompt, signal);
 
   throw new AIError("NO_PROVIDER");
+}
+
+// Gemini 3 계열은 답하기 전에 "생각"하는 시간을 쓴다. 요리 추천은 깊은 추론이 필요 없으므로
+// 생각 수준을 낮춰 응답 시간을 줄인다. Flash-Lite는 기본값이 이미 가장 낮아 그대로 둔다.
+// (일부 모델은 MINIMAL을 지원하지 않아 400 오류가 나므로, 모든 Gemini 3 모델이 지원하는 LOW를 쓴다)
+function geminiThinking(model) {
+  if (!/^gemini-3/.test(model) || /flash-lite/.test(model)) return {};
+  return { thinkingConfig: { thinkingLevel: "LOW" } };
 }
 
 class AIError extends Error {
@@ -418,7 +429,9 @@ async function handleRecommend(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
   try {
+    const started = Date.now();
     const text = await callAI(provider, buildPrompt(checked.list), controller.signal);
+    const elapsed = ((Date.now() - started) / 1000).toFixed(1);
     const recipes = parseRecipes(text);
     if (!recipes) {
       console.warn(`[recommend] 실패: AI 응답 형식이 맞지 않음 - ${text.slice(0, 200).replace(/\s+/g, " ")}`);
@@ -431,6 +444,7 @@ async function handleRecommend(req, res) {
         remaining: refund(),
       });
     }
+    console.log(`[recommend] 성공: ${elapsed}초 걸림, 오늘 남은 추천 ${remaining}회`);
     return sendJSON(res, 200, { recipes, remaining });
   } catch (err) {
     const timedOut = err.name === "AbortError";
@@ -523,7 +537,8 @@ if (require.main === module) {
   server.listen(PORT, () => {
     const p = pickProvider();
     console.log(`냉털요리 실행 중: http://localhost:${PORT}`);
-    console.log(`AI: ${p === "none" ? "키 없음 (추천 시 실패 안내가 표시됩니다)" : p}`);
+    const model = process.env.AI_MODEL || DEFAULT_MODELS[p];
+    console.log(`AI: ${p === "none" ? "키 없음 (추천 시 실패 안내가 표시됩니다)" : p}${model ? ` (모델: ${model})` : ""}`);
     console.log(`하루 추천 상한: ${DAILY_LIMIT}회`);
   });
 }
