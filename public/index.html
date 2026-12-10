@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>냉털요리</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='4' fill='%232f7d4f'/%3E%3Crect x='9' y='12' width='14' height='2' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>냉털요리</h1>
+    <p>냉장고 남은 재료로 오늘 뭐 해 먹지?</p>
+  </header>
+
+  <main>
+    <!-- 1. 재료 등록 -->
+    <section class="card" aria-labelledby="add-title">
+      <h2 id="add-title">재료 등록</h2>
+      <form id="add-form" novalidate>
+        <div class="field">
+          <label for="add-name">재료 이름 <span class="req">(필수)</span></label>
+          <input id="add-name" name="name" type="text" maxlength="30" autocomplete="off"
+                 placeholder="예: 두부" aria-describedby="add-name-error">
+          <p class="error" id="add-name-error" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="add-date">유통기한 <span class="req">(필수)</span></label>
+          <input id="add-date" name="date" type="date" aria-describedby="add-date-error">
+          <p class="error" id="add-date-error" role="alert"></p>
+        </div>
+        <button type="submit" class="btn primary">재료 저장</button>
+        <p class="status" id="add-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- 2. 임박순 재료 목록 -->
+    <section class="card" aria-labelledby="list-title">
+      <div class="section-head">
+        <h2 id="list-title">내 재료 <span class="sub">유통기한 임박순</span></h2>
+        <span class="count" id="list-count"></span>
+      </div>
+      <ul id="ingredient-list" class="ingredient-list"></ul>
+      <p id="list-empty" class="empty" hidden>
+        아직 등록한 재료가 없어요. 위에서 냉장고 속 재료를 먼저 등록해 주세요.
+      </p>
+    </section>
+
+    <!-- 3. 요리 추천 -->
+    <section class="card" aria-labelledby="rec-title">
+      <div class="section-head">
+        <h2 id="rec-title">요리 추천</h2>
+        <span class="count" id="usage-info"></span>
+      </div>
+      <p class="hint">유통기한이 지나지 않은 재료로 요리 3개를 추천해요. 기한이 임박한 재료를 먼저 활용해요.</p>
+      <button type="button" id="recommend-btn" class="btn primary wide">요리 추천받기</button>
+      <p class="status" id="rec-status" role="status" aria-live="polite"></p>
+      <div id="recipes" class="recipes"></div>
+      <p class="notice" id="ai-notice" hidden>
+        AI가 만든 추천이에요. 재료 상태와 조리 방법은 직접 확인한 뒤 요리해 주세요.
+      </p>
+    </section>
+  </main>
+
+  <template id="ingredient-item">
+    <li class="ingredient">
+      <div class="view">
+        <div class="info">
+          <span class="name"></span>
+          <span class="date"></span>
+        </div>
+        <span class="badge"></span>
+        <div class="actions">
+          <button type="button" class="btn small edit">수정</button>
+          <button type="button" class="btn small danger delete">삭제</button>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

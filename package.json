@@ -1,0 +1,12 @@
+{
+  "name": "naengteol-yori",
+  "version": "1.0.0",
+  "description": "냉털요리: 냉장고 남은 재료 기반 요리 추천 도우미",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
