@@ -140,10 +140,10 @@ function buildPrompt(list) {
 
 [출력 형식]
 다른 설명 없이 아래 JSON만 출력하세요.
-{"recipes":[{"name":"요리명","ingredients":["재료1","재료2"],"steps":["1단계","2단계"]}]}
+{"recipes":[{"name":"요리명","ingredients":["재료1","재료2"],"steps":["재료를 먹기 좋게 썬다.","팬에 볶는다."]}]}
 - recipes는 정확히 3개
 - ingredients에는 소금·물 같은 기본 양념까지 필요한 재료를 모두 적기
-- steps는 3~6단계의 짧은 문장
+- steps는 3~6단계의 짧은 문장 (화면이 번호를 붙이므로 문장 앞에 "1단계", "1." 같은 번호를 쓰지 않는다)
 
 [보유 재료]
 ${lines}
@@ -229,6 +229,13 @@ async function callAI(provider, prompt, signal) {
 function geminiThinking(model) {
   if (!/^gemini-3/.test(model) || /flash-lite/.test(model)) return {};
   return { thinkingConfig: { thinkingLevel: "LOW" } };
+}
+
+function stripStepNumber(text) {
+  return text
+    .trim()
+    .replace(/^(?:step\s*\d+|\d+\s*단계|\d+\s*[.)]|[①-⑳])\s*[:：.)\-]?\s*/i, "")
+    .trim();
 }
 
 class AIError extends Error {
@@ -359,7 +366,8 @@ function parseRecipes(text) {
     .map((r) => ({
       name: r.name.trim().slice(0, 60),
       ingredients: r.ingredients.map((x) => String(x).trim().slice(0, 40)).filter(Boolean),
-      steps: r.steps.map((x) => String(x).trim().slice(0, 200)).filter(Boolean),
+      // AI가 "1단계 ...", "1. ...", "Step 1:"처럼 번호를 붙여 보내도 화면 번호와 겹치지 않게 뗀다
+      steps: r.steps.map((x) => stripStepNumber(String(x)).slice(0, 200)).filter(Boolean),
     }));
   return recipes.length === 3 ? recipes : null;
 }
